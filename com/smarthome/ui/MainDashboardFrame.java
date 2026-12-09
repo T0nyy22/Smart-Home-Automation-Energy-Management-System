@@ -334,12 +334,17 @@ public class MainDashboardFrame extends JFrame {
         tab.setOpaque(false);
         tab.setBorder(new EmptyBorder(10, 4, 4, 4));
 
+
+
         tab.add(buildHintBanner(
                 "Click a Scene button for instant room/group routines, or create a temperature rule and trigger it from Tab 3."
         ), BorderLayout.NORTH);
 
         JPanel scenesPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         scenesPanel.setOpaque(false);
+        JButton undoBtn = new JButton("Undo Last Scene");
+        undoBtn.addActionListener(e -> system.undoLastScene());
+        scenesPanel.add(undoBtn);
         for (Scene scene : system.getScenes()) {
             JButton btn = createPrimaryButton("Run \"" + scene.getName() + "\"");
             btn.addActionListener(e -> system.activateScene(scene));

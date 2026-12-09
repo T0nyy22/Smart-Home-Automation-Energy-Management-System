@@ -11,6 +11,15 @@ public class AlertService implements SensorObserver {
     private double tempCriticalThreshold = 38.0;
     private double powerWarningThreshold = 1500.0;
     private double powerCriticalThreshold = 2500.0;
+    private final AlertHandler escalationChain;
+
+    public AlertService() {
+        InfoAlertHandler infoHandler = new InfoAlertHandler();
+        WarningAlertHandler warningHandler = new WarningAlertHandler();
+        CriticalAlertHandler criticalHandler = new CriticalAlertHandler();
+        infoHandler.setNext(warningHandler).setNext(criticalHandler);
+        this.escalationChain = infoHandler;
+    }
 
     @Override
     public void onSensorReadingChanged(SensorDevice sensor, double previousValue, double newValue) {
@@ -38,13 +47,15 @@ public class AlertService implements SensorObserver {
     }
 
     private void recordAndRoute(Alert alert) {
-        alerts.add(0, alert); // Newest first
-        // Escalation routing example
-        switch (alert.getSeverity()) {
-            case CRITICAL -> System.out.println("[ESCALATE -> SMS/Push + Siren] " + alert);
-            case WARNING  -> System.out.println("[ROUTE -> Resident Feed & Push] " + alert);
-            case INFO     -> System.out.println("[LOG -> Activity Feed] " + alert);
-        }
+        alerts.add(0, alert);
+        escalationChain.handle(alert);
+//        // Newest first
+//        // Escalation routing example
+//        switch (alert.getSeverity()) {
+//            case CRITICAL -> System.out.println("[ESCALATE -> SMS/Push + Siren] " + alert);
+//            case WARNING  -> System.out.println("[ROUTE -> Resident Feed & Push] " + alert);
+//            case INFO     -> System.out.println("[LOG -> Activity Feed] " + alert);
+//        }
     }
 
     public List<Alert> getAlerts() {

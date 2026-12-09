@@ -1,5 +1,7 @@
 package com.smarthome.controller;
-
+import com.smarthome.model.automation.DeviceCommand;
+import com.smarthome.model.automation.SceneCommand;
+import com.smarthome.model.automation.CommandInvoker;
 import com.smarthome.model.automation.AutomationEngine;
 import com.smarthome.model.automation.AutomationRule;
 import com.smarthome.model.automation.Scene;
@@ -39,7 +41,7 @@ public class SmartHomeSystem {
     private final AlertService alertService;
     private final AutomationEngine automationEngine;
     private final EnergyReportService energyReportService;
-
+    private final CommandInvoker commandInvoker = new CommandInvoker();
     private final Map<String, SmartVendorFactory> vendorFactories = new LinkedHashMap<>();
     private final Map<String, DeviceGroup> roomsByName = new LinkedHashMap<>();
     private final List<SensorDevice> sensors = new ArrayList<>();
@@ -200,10 +202,20 @@ public class SmartHomeSystem {
 
     public void activateScene(Scene scene) {
         try {
-            scene.activate();
+            commandInvoker.runCommand(new SceneCommand(scene));
             alertService.addManualAlert(Alert.Severity.INFO, "Scene", "Activated scene: " + scene.getName());
         } catch (IllegalStateException ex) {
             alertService.addManualAlert(Alert.Severity.WARNING, scene.getName(), ex.getMessage());
+        }
+        notifyUiListeners();
+    }
+
+    public void undoLastScene() {
+        DeviceCommand undone = commandInvoker.undoLast();
+        if (undone != null) {
+            alertService.addManualAlert(Alert.Severity.INFO, "Undo", "Reverted " + undone.getDescription());
+        } else {
+            alertService.addManualAlert(Alert.Severity.INFO, "Undo", "No scene command to undo.");
         }
         notifyUiListeners();
     }
@@ -257,4 +269,5 @@ public class SmartHomeSystem {
     public List<SensorDevice> getSensors() { return sensors; }
     public List<Scene> getScenes() { return scenes; }
     public LocalTime getSimulatedTime() { return simulatedTime; }
+    public CommandInvoker getCommandInvoker() { return commandInvoker; }
 }
